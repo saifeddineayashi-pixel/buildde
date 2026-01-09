@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة التأشيرات الألمانية 🇹🇳 → 🇩🇪</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #09090b;
+            --bg-secondary: #18181b;
+            --bg-card: #1f1f23;
+            --bg-elevated: #27272a;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border-color: #3f3f46;
+            --border-light: #52525b;
+            --accent-red: #ef4444;
+            --accent-gold: #eab308;
+            --accent-green: #22c55e;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --accent-orange: #f97316;
+            --accent-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html { scroll-behavior: smooth; }
+        
+        body {
+            font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            direction: rtl;
+            line-height: 1.7;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        ::selection { background: var(--accent-gold); color: #000; }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-gold); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ca8a04; }
+        
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .animate-in { animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .scale-in { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        /* Responsive */
+        @media (max-width: 640px) {
+            :root { --radius: 12px; --radius-sm: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // ============ VISA DATA 2025 ============
+        const VISA_TYPES = {
+          schengen: { 
+            id: 'schengen', 
+            nameAr: 'شنغن سياحة', 
+            nameEn: 'Schengen Tourism', 
+            icon: '✈️', 
+            color: '#ef4444',
+            gradient: 'linear-gradient(135deg, #ef4444, #dc2626)',
+            description: 'للسياحة والعطلات في ألمانيا وأوروبا',
+            duration: '90 يوم / 180 يوم',
+            fee: 90,
+            appointmentMin: 14, appointmentMax: 56,
+            processingMin: 15, processingMax: 30,
+            portalSubmission: false,
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر صالح 6+ أشهر' },
+              { id: 'photo', icon: '📸', name: 'صورتان بيومتريتان (35x45mm)' },
+              { id: 'videx', icon: '📝', name: 'نموذج VIDEX مكتمل وموقع' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين سفر €30,000+ (Schengen)' },
+              { id: 'flight', icon: '✈️', name: 'حجز طيران ذهاب وإياب' },
+              { id: 'hotel', icon: '🏨', name: 'حجز فندق أو إثبات إقامة' },
+              { id: 'finance', icon: '💰', name: 'كشف حساب بنكي 3 أشهر' },
+              { id: 'work', icon: '💼', name: 'شهادة عمل أو سجل تجاري' }
+            ]
+          },
+          sprachkurs: { 
+            id: 'sprachkurs', 
+            nameAr: 'دورة لغة', 
+            nameEn: 'Sprachkurs', 
+            icon: '📚', 
+            color: '#ec4899',
+            gradient: 'linear-gradient(135deg, #ec4899, #db2777)',
+            description: 'لدراسة اللغة الألمانية في معهد معتمد',
+            duration: '3-12 شهر',
+            fee: 75,
+            appointmentMin: 14, appointmentMax: 60,
+            processingMin: 21, processingMax: 60,
+            portalSubmission: true,
+            portalName: 'Consular Services Portal',
+            portalUrl: 'https://digital.diplo.de',
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر صالح' },
+              { id: 'photo', icon: '📸', name: 'صورتان بيومتريتان' },
+              { id: 'enrollment', icon: '📚', name: 'تسجيل في معهد لغة معتمد' },
+              { id: 'payment', icon: '💳', name: 'إثبات دفع رسوم الدورة' },
+              { id: 'blocked', icon: '🔒', name: 'حساب مغلق €1,027/شهر' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين صحي ألماني' },
+              { id: 'motivation', icon: '✍️', name: 'رسالة تحفيزية' },
+              { id: 'cv', icon: '📄', name: 'سيرة ذاتية' }
+            ]
+          },
+          study: { 
+            id: 'study', 
+            nameAr: 'تأشيرة دراسة', 
+            nameEn: 'Study Visa', 
+            icon: '🎓', 
+            color: '#a855f7',
+            gradient: 'linear-gradient(135deg, #a855f7, #9333ea)',
+            description: 'للدراسة الجامعية في ألمانيا',
+            duration: 'سنة+ قابلة للتجديد',
+            fee: 75,
+            appointmentMin: 14, appointmentMax: 60,
+            processingMin: 28, processingMax: 84,
+            portalSubmission: true,
+            portalName: 'Consular Services Portal',
+            portalUrl: 'https://digital.diplo.de',
+            languageNote: 'الحد الأدنى: A1 ألماني (يمكن دراسة اللغة في ألمانيا)',
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر صالح' },
+              { id: 'photo', icon: '📸', name: 'صورتان بيومتريتان' },
+              { id: 'admission', icon: '🎓', name: 'قبول جامعي (Zulassungsbescheid)' },
+              { id: 'blocked', icon: '🔒', name: 'حساب مغلق Sperrkonto €13,092' },
+              { id: 'language', icon: '🗣️', name: 'شهادة لغة ألمانية (A1 كحد أدنى)' },
+              { id: 'certificates', icon: '📜', name: 'شهادات دراسية مصدقة ومترجمة' },
+              { id: 'cv', icon: '📄', name: 'سيرة ذاتية Lebenslauf' },
+              { id: 'motivation', icon: '✍️', name: 'رسالة تحفيزية' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين صحي ألماني' }
+            ]
+          },
+          ausbildung: { 
+            id: 'ausbildung', 
+            nameAr: 'تدريب مهني', 
+            nameEn: 'Ausbildung', 
+            icon: '🔧', 
+            color: '#f59e0b',
+            gradient: 'linear-gradient(135deg, #f59e0b, #d97706)',
+            description: 'للتدريب المهني المزدوج في ألمانيا',
+            duration: '2-3.5 سنة',
+            fee: 75,
+            appointmentMin: 21, appointmentMax: 70,
+            processingMin: 42, processingMax: 90,
+            portalSubmission: true,
+            portalName: 'Consular Services Portal',
+            portalUrl: 'https://digital.diplo.de',
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر' },
+              { id: 'photo', icon: '📸', name: 'صورتان' },
+              { id: 'contract', icon: '📋', name: 'عقد تدريب Ausbildungsvertrag' },
+              { id: 'ba_approval', icon: '✅', name: 'موافقة وكالة العمل BA' },
+              { id: 'language', icon: '🗣️', name: 'شهادة لغة ألمانية B1+' },
+              { id: 'certificates', icon: '📜', name: 'شهادات دراسية' },
+              { id: 'cv', icon: '📄', name: 'سيرة ذاتية' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين صحي' }
+            ]
+          },
+          blue_card: { 
+            id: 'blue_card', 
+            nameAr: 'البطاقة الزرقاء', 
+            nameEn: 'EU Blue Card', 
+            icon: '💳', 
+            color: '#06b6d4',
+            gradient: 'linear-gradient(135deg, #06b6d4, #0891b2)',
+            description: 'للمهنيين المؤهلين براتب عالي',
+            duration: '4 سنوات',
+            fee: 75,
+            appointmentMin: 21, appointmentMax: 70,
+            processingMin: 28, processingMax: 90,
+            portalSubmission: false,
+            salaryThreshold: '€45,300 / €41,042 (Mangelberuf)',
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر' },
+              { id: 'photo', icon: '📸', name: 'صورتان' },
+              { id: 'contract', icon: '💼', name: 'عقد عمل براتب مطابق' },
+              { id: 'degree', icon: '🎓', name: 'شهادة جامعية معترف بها' },
+              { id: 'anabin', icon: '✅', name: 'اعتراف ANABIN أو ZAB' },
+              { id: 'cv', icon: '📄', name: 'سيرة ذاتية' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين صحي' }
+            ]
+          },
+          chancenkarte: { 
+            id: 'chancenkarte', 
+            nameAr: 'بطاقة الفرصة', 
+            nameEn: 'Chancenkarte', 
+            icon: '🎯', 
+            color: '#f97316',
+            gradient: 'linear-gradient(135deg, #f97316, #ea580c)',
+            description: 'للبحث عن عمل في ألمانيا (نظام النقاط)',
+            duration: '12 شهر قابل للتمديد',
+            fee: 75,
+            appointmentMin: 7, appointmentMax: 30,
+            processingMin: 14, processingMax: 90,
+            portalSubmission: true,
+            portalName: 'Consular Services Portal',
+            portalUrl: 'https://digital.diplo.de',
+            hasPointsSystem: true,
+            blockedAccount: '€13,092',
+            blockedMonthly: '€1,091/شهر',
+            documents: [
+              { id: 'passport', icon: '📘', name: 'جواز سفر صالح' },
+              { id: 'photo', icon: '📸', name: 'صورتان بيومتريتان' },
+              { id: 'blocked', icon: '🔒', name: 'حساب مغلق €13,092' },
+              { id: 'language', icon: '🗣️', name: 'شهادة لغة (A1 ألماني أو B2 إنجليزي)' },
+              { id: 'degree', icon: '🎓', name: 'شهادة جامعية أو مهنية 2+ سنوات' },
+              { id: 'recognition', icon: '✅', name: 'تقييم الشهادة ANABIN/ZAB' },
+              { id: 'cv', icon: '📄', name: 'سيرة ذاتية مفصلة' },
+              { id: 'experience', icon: '💼', name: 'شهادات خبرة' },
+              { id: 'insurance', icon: '🏥', name: 'تأمين صحي' }
+            ]
+          }
+        };
+
+        const BUNDESLANDS = [
+          { value: 'Hamburg', label: 'هامبورغ', delay: 7 },
+          { value: 'Leipzig', label: 'لايبزيغ', delay: 10 },
+          { value: 'Berlin', label: 'برلين', delay: 14 },
+          { value: 'Frankfurt', label: 'فرانكفورت', delay: 14 },
+          { value: 'Düsseldorf', label: 'دوسلدورف', delay: 14 },
+          { value: 'Stuttgart', label: 'شتوتغارت', delay: 21 },
+          { value: 'Cologne', label: 'كولونيا', delay: 21 },
+          { value: 'Munich', label: 'ميونخ', delay: 28 }
+        ];
+
+        // ============ POINTS QUIZ ============
+        function PointsQuiz({ onClose, onComplete }) {
+          const [step, setStep] = useState(0);
+          const [answers, setAnswers] = useState({});
+
+          const questions = [
+            {
+              id: 'recognition',
+              title: 'الاعتراف بالشهادة',
+              icon: '🎓',
+              subtitle: 'هل تم تقييم شهادتك من ZAB أو ANABIN؟',
+              options: [
+                { value: 'partial', label: 'اعتراف جزئي (تحتاج إجراءات تكميلية)', points: 4 },
+                { value: 'none', label: 'لم يتم التقييم بعد', points: 0 },
+                { value: 'full', label: 'اعتراف كامل (Fachkraft)', points: 0, note: 'لا تحتاج نظام النقاط' }
+              ]
+            },
+            {
+              id: 'german',
+              title: 'اللغة الألمانية',
+              icon: '🇩🇪',
+              options: [
+                { value: 'b2', label: 'B2 أو أعلى', points: 3 },
+                { value: 'b1', label: 'B1', points: 2 },
+                { value: 'a2', label: 'A2', points: 1 },
+                { value: 'a1', label: 'A1 (الحد الأدنى)', points: 0 },
+                { value: 'none', label: 'لا أتحدث ألماني', points: 0, note: 'تحتاج B2 إنجليزي' }
+              ]
+            },
+            {
+              id: 'english',
+              title: 'اللغة الإنجليزية',
+              icon: '🇬🇧',
+              options: [
+                { value: 'c1', label: 'C1 أو أعلى', points: 1 },
+                { value: 'b2', label: 'B2', points: 0, note: 'الحد الأدنى إذا لا ألماني' },
+                { value: 'below', label: 'أقل من B2', points: 0 }
+              ]
+            },
+            {
+              id: 'experience',
+              title: 'الخبرة المهنية',
+              icon: '💼',
+              subtitle: 'في مجال تخصصك',
+              options: [
+                { value: '5+', label: '5+ سنوات (آخر 7 سنوات)', points: 3 },
+                { value: '2-5', label: '2-5 سنوات (آخر 5 سنوات)', points: 2 },
+                { value: 'less', label: 'أقل من سنتين', points: 0 }
+              ]
+            },
+            {
+              id: 'field',
+              title: 'مجال التخصص',
+              icon: '🎯',
+              subtitle: 'هل تخصصك من المهن المطلوبة؟',
+              options: [
+                { value: 'mangel', label: 'نعم (IT، هندسة، طب، تمريض، تعليم...)', points: 1 },
+                { value: 'other', label: 'لا', points: 0 }
+              ]
+            },
+            {
+              id: 'age',
+              title: 'العمر',
+              icon: '🎂',
+              options: [
+                { value: 'under35', label: '35 سنة أو أقل', points: 2 },
+                { value: '36-40', label: '36-40 سنة', points: 1 },
+                { value: 'over40', label: 'أكثر من 40 سنة', points: 0 }
+              ]
+            },
+            {
+              id: 'germany_stay',
+              title: 'إقامة سابقة في ألمانيا',
+              icon: '🏠',
+              subtitle: '6+ أشهر متواصلة (آخر 5 سنوات)',
+              options: [
+                { value: 'yes', label: 'نعم', points: 1 },
+                { value: 'no', label: 'لا', points: 0 }
+              ]
+            },
+            {
+              id: 'partner',
+              title: 'التقديم مع الزوج/ة',
+              icon: '👫',
+              subtitle: 'إذا كان مؤهلاً أيضاً ويقدم معك',
+              options: [
+                { value: 'yes', label: 'نعم', points: 1 },
+                { value: 'no', label: 'لا', points: 0 }
+              ]
+            }
+          ];
+
+          const currentQ = questions[step];
+          const progress = ((step + 1) / questions.length) * 100;
+
+          const handleSelect = (value, points) => {
+            const newAnswers = { ...answers, [currentQ.id]: { value, points } };
+            setAnswers(newAnswers);
+
+            if (step < questions.length - 1) {
+              setTimeout(() => setStep(step + 1), 200);
+            } else {
+              const total = Object.values(newAnswers).reduce((sum, a) => sum + a.points, 0);
+              setTimeout(() => onComplete(total), 200);
+            }
+          };
+
+          return (
+            <div style={styles.overlay} onClick={onClose}>
+              <div style={styles.modal} onClick={e => e.stopPropagation()} className="scale-in">
+                <button onClick={onClose} style={styles.closeBtn}>✕</button>
+                
+                <div style={styles.quizHeader}>
+                  <div style={styles.quizIconWrap}>🎯</div>
+                  <h2 style={styles.quizTitle}>حاسبة نقاط Chancenkarte</h2>
+                  <p style={styles.quizSubtitle}>§ 20b AufenthG • تحتاج 6 نقاط</p>
+                </div>
+
+                <div style={styles.progressWrap}>
+                  <div style={styles.progressTrack}>
+                    <div style={{...styles.progressFill, width: `${progress}%`}} />
+                  </div>
+                  <span style={styles.progressText}>{step + 1}/{questions.length}</span>
+                </div>
+
+                <div style={styles.questionBox} key={step} className="animate-in">
+                  <div style={styles.qIconWrap}>{currentQ.icon}</div>
+                  <h3 style={styles.qTitle}>{currentQ.title}</h3>
+                  {currentQ.subtitle && <p style={styles.qSubtitle}>{currentQ.subtitle}</p>}
+                  
+                  <div style={styles.optionsList}>
+                    {currentQ.options.map(opt => (
+                      <button
+                        key={opt.value}
+                        onClick={() => handleSelect(opt.value, opt.points)}
+                        style={styles.optionBtn}
+                      >
+                        <div style={{flex: 1, textAlign: 'right'}}>
+                          <div style={{fontWeight: 500}}>{opt.label}</div>
+                          {opt.note && <small style={{color: 'var(--text-muted)', fontSize: '0.8rem'}}>{opt.note}</small>}
+                        </div>
+                        <span style={{
+                          ...styles.pointsBadge,
+                          background: opt.points > 0 ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255,255,255,0.05)',
+                          color: opt.points > 0 ? '#22c55e' : 'var(--text-muted)',
+                          border: opt.points > 0 ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid transparent'
+                        }}>
+                          {opt.points > 0 ? `+${opt.points}` : '0'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {step > 0 && (
+                  <button onClick={() => setStep(step - 1)} style={styles.backBtn}>
+                    → رجوع
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        // ============ RESULT MODAL ============
+        function ResultModal({ points, onClose }) {
+          const eligible = points >= 6;
+          
+          return (
+            <div style={styles.overlay} onClick={onClose}>
+              <div style={styles.modal} onClick={e => e.stopPropagation()} className="scale-in">
+                <button onClick={onClose} style={styles.closeBtn}>✕</button>
+                
+                <div style={{textAlign: 'center', padding: '1rem 0'}}>
+                  <div style={{
+                    ...styles.resultCircle,
+                    background: eligible 
+                      ? 'linear-gradient(135deg, #22c55e, #16a34a)' 
+                      : 'linear-gradient(135deg, #f59e0b, #d97706)',
+                    boxShadow: eligible 
+                      ? '0 0 60px rgba(34, 197, 94, 0.4)' 
+                      : '0 0 60px rgba(245, 158, 11, 0.4)'
+                  }}>
+                    <span style={styles.resultPoints}>{points}</span>
+                    <span style={styles.resultLabel}>نقطة</span>
+                  </div>
+
+                  {eligible ? (
+                    <>
+                      <h3 style={{color: '#22c55e', fontSize: '1.4rem', marginBottom: '0.5rem'}}>
+                        ✅ مبروك! أنت مؤهل
+                      </h3>
+                      <p style={{color: 'var(--text-secondary)', marginBottom: '1.5rem'}}>
+                        حصلت على {points} نقاط من أصل 6 المطلوبة
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 style={{color: '#f59e0b', fontSize: '1.25rem', marginBottom: '0.5rem'}}>
+                        ⚠️ تحتاج {6 - points} نقاط إضافية
+                      </h3>
+                      <div style={styles.tipsBox}>
+                        <strong style={{display: 'block', marginBottom: '0.75rem', fontSize: '1rem'}}>💡 كيف تزيد نقاطك:</strong>
+                        <div style={styles.tipsList}>
+                          <div style={styles.tipItem}><span>اعتراف جزئي</span><strong>+4</strong></div>
+                          <div style={styles.tipItem}><span>ألماني B2</span><strong>+3</strong></div>
+                          <div style={styles.tipItem}><span>خبرة 5+ سنوات</span><strong>+3</strong></div>
+                          <div style={styles.tipItem}><span>عمر ≤35</span><strong>+2</strong></div>
+                          <div style={styles.tipItem}><span>تخصص مطلوب</span><strong>+1</strong></div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <button onClick={onClose} style={{
+                    ...styles.primaryBtn,
+                    background: eligible ? 'linear-gradient(135deg, #22c55e, #16a34a)' : 'var(--accent-gold)'
+                  }}>
+                    {eligible ? 'متابعة ←' : 'حسناً'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // ============ MAIN APP ============
+        function App() {
+          const [selectedVisa, setSelectedVisa] = useState('schengen');
+          const [showDocs, setShowDocs] = useState(false);
+          const [checkedDocs, setCheckedDocs] = useState({});
+          const [bundesland, setBundesland] = useState('Berlin');
+          const [season, setSeason] = useState('normal');
+          const [hasBiometrics, setHasBiometrics] = useState(false);
+          const [result, setResult] = useState(null);
+          const [showQuiz, setShowQuiz] = useState(false);
+          const [showPointsResult, setShowPointsResult] = useState(false);
+          const [points, setPoints] = useState(null);
+          const [isMobile, setIsMobile] = useState(false);
+
+          useEffect(() => {
+            const checkMobile = () => setIsMobile(window.innerWidth < 640);
+            checkMobile();
+            window.addEventListener('resize', checkMobile);
+            return () => window.removeEventListener('resize', checkMobile);
+          }, []);
+
+          const visa = VISA_TYPES[selectedVisa];
+          const docs = visa.documents || [];
+          const checkedCount = Object.values(checkedDocs).filter(Boolean).length;
+          const docsProgress = docs.length > 0 ? (checkedCount / docs.length) * 100 : 0;
+          
+          const missingDocsCount = docs.filter(d => !checkedDocs[d.id]).length;
+          const docsDelay = missingDocsCount > 3 ? 14 : missingDocsCount > 0 ? 7 : 0;
+
+          const calculate = () => {
+            const seasonMult = season === 'summer' ? 1.4 : season === 'winter' ? 0.85 : 1;
+
+            let appMin = Math.round(visa.appointmentMin * seasonMult);
+            let appMax = Math.round(visa.appointmentMax * seasonMult);
+
+            if (selectedVisa === 'schengen' && hasBiometrics) {
+              appMin = Math.round(appMin * 0.7);
+              appMax = Math.round(appMax * 0.7);
+            }
+
+            let blDelay = 0;
+            if (selectedVisa !== 'schengen') {
+              const bl = BUNDESLANDS.find(b => b.value === bundesland);
+              blDelay = bl ? bl.delay : 14;
+            }
+
+            const totalMin = appMin + visa.processingMin + blDelay + docsDelay;
+            const totalMax = appMax + visa.processingMax + blDelay + docsDelay;
+
+            setResult({
+              appMin, appMax,
+              procMin: visa.processingMin,
+              procMax: visa.processingMax,
+              blDelay,
+              docsDelay,
+              totalMin,
+              totalMax,
+              fee: visa.fee,
+              tlsFee: selectedVisa === 'schengen' ? 32 : 0
+            });
+          };
+
+          const formatDays = (d) => {
+            if (d < 7) return `${d} أيام`;
+            if (d < 30) return `${Math.round(d / 7)} أسابيع`;
+            const months = d / 30;
+            return months === Math.floor(months) ? `${months} شهر` : `${months.toFixed(1)} شهر`;
+          };
+
+          const resetVisa = (id) => {
+            setSelectedVisa(id);
+            setResult(null);
+            setShowDocs(false);
+            setCheckedDocs({});
+            setPoints(null);
+          };
+
+          return (
+            <div style={styles.container}>
+              {/* Header */}
+              <header style={styles.header}>
+                <div style={styles.headerInner}>
+                  <div style={styles.logoArea}>
+                    <div style={styles.logoIcon}>
+                      <span style={{fontSize: '1.75rem'}}>🇩🇪</span>
+                    </div>
+                    <div>
+                      <h1 style={styles.logoTitle}>حاسبة التأشيرات</h1>
+                      <p style={styles.logoSub}>🇹🇳 تونس → ألمانيا</p>
+                    </div>
+                  </div>
+                  <a href="tel:+21621330148" style={styles.phoneBtn}>
+                    <span>📞</span>
+                    <span style={{marginRight: '0.5rem'}}>+216 21 330 148</span>
+                  </a>
+                </div>
+              </header>
+
+              <main style={styles.main}>
+                {/* Visa Selection */}
+                <section style={styles.section}>
+                  <h2 style={styles.sectionTitle}>
+                    <span style={styles.sectionIcon}>🎫</span>
+                    اختر نوع التأشيرة
+                  </h2>
+                  <div style={styles.visaGrid}>
+                    {Object.values(VISA_TYPES).map(v => (
+                      <button
+                        key={v.id}
+                        onClick={() => resetVisa(v.id)}
+                        style={{
+                          ...styles.visaCard,
+                          ...(selectedVisa === v.id ? {
+                            background: `linear-gradient(135deg, ${v.color}20, ${v.color}10)`,
+                            borderColor: v.color,
+                            boxShadow: `0 0 30px ${v.color}20`
+                          } : {})
+                        }}
+                      >
+                        <div style={{
+                          ...styles.visaIconBg,
+                          background: selectedVisa === v.id ? v.gradient : 'var(--bg-elevated)'
+                        }}>
+                          <span style={{fontSize: '1.5rem'}}>{v.icon}</span>
+                        </div>
+                        <span style={styles.visaName}>{v.nameAr}</span>
+                        <span style={styles.visaNameEn}>{v.nameEn}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Visa Details */}
+                <section style={{
+                  ...styles.section,
+                  borderColor: visa.color,
+                  borderWidth: '2px',
+                  background: `linear-gradient(180deg, ${visa.color}08, transparent)`
+                }}>
+                  <div style={styles.visaHeader}>
+                    <div style={{...styles.visaIconWrap, background: visa.gradient}}>
+                      <span style={{fontSize: '2rem'}}>{visa.icon}</span>
+                    </div>
+                    <div style={{flex: 1}}>
+                      <h3 style={styles.visaTitle}>{visa.nameAr}</h3>
+                      <p style={styles.visaDesc}>{visa.description}</p>
+                    </div>
+                  </div>
+
+                  <div style={styles.statsGrid}>
+                    <div style={styles.statCard}>
+                      <span style={styles.statIcon}>⏱️</span>
+                      <div>
+                        <span style={styles.statLabel}>المدة</span>
+                        <span style={styles.statValue}>{visa.duration}</span>
+                      </div>
+                    </div>
+                    <div style={styles.statCard}>
+                      <span style={styles.statIcon}>💶</span>
+                      <div>
+                        <span style={styles.statLabel}>الرسوم</span>
+                        <span style={styles.statValue}>€{visa.fee}</span>
+                      </div>
+                    </div>
+                    {visa.portalSubmission && (
+                      <div style={styles.statCard}>
+                        <span style={styles.statIcon}>🌐</span>
+                        <div>
+                          <span style={styles.statLabel}>التقديم</span>
+                          <span style={styles.statValue}>إلكتروني</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Study Visa Language Note */}
+                  {selectedVisa === 'study' && visa.languageNote && (
+                    <div style={styles.languageNote}>
+                      <span>🗣️</span>
+                      <span>{visa.languageNote}</span>
+                    </div>
+                  )}
+
+                  {/* Chancenkarte Specific */}
+                  {selectedVisa === 'chancenkarte' && (
+                    <div style={styles.chancekarteBox}>
+                      <div style={styles.blockedCard}>
+                        <div style={styles.blockedHeader}>
+                          <span>🔒</span>
+                          <strong>الحساب المغلق (Sperrkonto)</strong>
+                        </div>
+                        <div style={styles.blockedStats}>
+                          <div style={styles.blockedStat}>
+                            <span style={styles.blockedLabel}>المبلغ</span>
+                            <span style={styles.blockedValue}>{visa.blockedAccount}</span>
+                          </div>
+                          <div style={styles.blockedStat}>
+                            <span style={styles.blockedLabel}>شهرياً</span>
+                            <span style={styles.blockedValue}>{visa.blockedMonthly}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button onClick={() => setShowQuiz(true)} style={styles.quizBtn}>
+                        <span style={{fontSize: '1.5rem'}}>🎯</span>
+                        <div>
+                          <strong>احسب نقاطك</strong>
+                          <small style={{display: 'block', opacity: 0.8}}>تحتاج 6 نقاط للتأهل</small>
+                        </div>
+                      </button>
+
+                      {points !== null && (
+                        <div style={{
+                          ...styles.pointsResult,
+                          borderColor: points >= 6 ? '#22c55e' : '#f59e0b',
+                          background: points >= 6 ? 'rgba(34,197,94,0.1)' : 'rgba(245,158,11,0.1)'
+                        }}>
+                          <div style={styles.pointsCircle}>
+                            <span style={{fontSize: '1.5rem', fontWeight: 700, color: points >= 6 ? '#22c55e' : '#f59e0b'}}>{points}</span>
+                          </div>
+                          <div>
+                            <strong>نقاطك: {points}/6</strong>
+                            <span style={{
+                              display: 'inline-block',
+                              marginRight: '0.5rem',
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '20px',
+                              fontSize: '0.75rem',
+                              background: points >= 6 ? '#22c55e' : '#f59e0b',
+                              color: '#000'
+                            }}>
+                              {points >= 6 ? '✓ مؤهل' : `✗ تحتاج ${6-points}`}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Portal Info */}
+                  {visa.portalSubmission && (
+                    <div style={styles.portalCard}>
+                      <div style={styles.portalInfo}>
+                        <span style={{fontSize: '1.5rem'}}>🌐</span>
+                        <div>
+                          <strong>{visa.portalName}</strong>
+                          <p style={{margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)'}}>
+                            رفع الوثائق إلكترونياً ثم حجز موعد البصمات
+                          </p>
+                        </div>
+                      </div>
+                      <a href={visa.portalUrl} target="_blank" rel="noopener" style={styles.portalBtn}>
+                        زيارة البوابة ←
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Documents */}
+                  <button onClick={() => setShowDocs(!showDocs)} style={styles.docsToggle}>
+                    <div style={styles.docsToggleLeft}>
+                      <span>📋</span>
+                      <span>الوثائق المطلوبة</span>
+                    </div>
+                    <div style={styles.docsToggleRight}>
+                      <div style={styles.docsProgressBar}>
+                        <div style={{...styles.docsProgressFill, width: `${docsProgress}%`, background: visa.color}} />
+                      </div>
+                      <span style={{
+                        ...styles.docsCountBadge,
+                        background: docsProgress === 100 ? 'rgba(34,197,94,0.2)' : `${visa.color}20`,
+                        color: docsProgress === 100 ? '#22c55e' : visa.color
+                      }}>{checkedCount}/{docs.length}</span>
+                      <span style={{transform: showDocs ? 'rotate(180deg)' : '', transition: '0.3s'}}>▼</span>
+                    </div>
+                  </button>
+
+                  {showDocs && (
+                    <div style={styles.docsPanel} className="animate-in">
+                      {docsDelay > 0 && (
+                        <div style={styles.docsWarning}>
+                          ⚠️ وثائق ناقصة قد تضيف ~{docsDelay} أيام للمعالجة
+                        </div>
+                      )}
+                      <div style={styles.docsList}>
+                        {docs.map(doc => (
+                          <label key={doc.id} style={{
+                            ...styles.docItem,
+                            background: checkedDocs[doc.id] ? 'rgba(34,197,94,0.1)' : 'var(--bg-elevated)',
+                            borderColor: checkedDocs[doc.id] ? '#22c55e' : 'var(--border-color)'
+                          }}>
+                            <input
+                              type="checkbox"
+                              checked={checkedDocs[doc.id] || false}
+                              onChange={() => setCheckedDocs({...checkedDocs, [doc.id]: !checkedDocs[doc.id]})}
+                              style={styles.checkbox}
+                            />
+                            <span style={{fontSize: '1.25rem'}}>{doc.icon}</span>
+                            <span style={{flex: 1}}>{doc.name}</span>
+                            {checkedDocs[doc.id] && <span style={{color: '#22c55e', fontSize: '1.25rem'}}>✓</span>}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* Options */}
+                <section style={styles.section}>
+                  <h2 style={styles.sectionTitle}>
+                    <span style={styles.sectionIcon}>⚙️</span>
+                    خيارات الحساب
+                  </h2>
+                  <div style={styles.optionsGrid}>
+                    {selectedVisa !== 'schengen' && (
+                      <div style={styles.optionCard}>
+                        <label style={styles.optionLabel}>
+                          <span>🏛️</span> الولاية الألمانية
+                        </label>
+                        <select value={bundesland} onChange={e => setBundesland(e.target.value)} style={styles.select}>
+                          {BUNDESLANDS.map(b => (
+                            <option key={b.value} value={b.value}>{b.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div style={styles.optionCard}>
+                      <label style={styles.optionLabel}>
+                        <span>📅</span> موسم التقديم
+                      </label>
+                      <select value={season} onChange={e => setSeason(e.target.value)} style={styles.select}>
+                        <option value="normal">عادي (ربيع/خريف)</option>
+                        <option value="summer">صيف (+40% ازدحام)</option>
+                        <option value="winter">شتاء (-15%)</option>
+                      </select>
+                    </div>
+
+                    {selectedVisa === 'schengen' && (
+                      <div style={styles.optionCard}>
+                        <label style={styles.checkLabel}>
+                          <input
+                            type="checkbox"
+                            checked={hasBiometrics}
+                            onChange={e => setHasBiometrics(e.target.checked)}
+                            style={styles.checkbox}
+                          />
+                          <span>👆 بصماتي مسجلة في VIS (-30%)</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Calculate Button */}
+                <button onClick={calculate} style={styles.calculateBtn}>
+                  <span style={{fontSize: '1.5rem'}}>🧮</span>
+                  <span>احسب المدة المتوقعة</span>
+                </button>
+
+                {/* Results */}
+                {result && (
+                  <section style={{
+                    ...styles.section,
+                    ...styles.resultSection,
+                    borderColor: visa.color
+                  }} className="animate-in">
+                    <div style={styles.resultHeader}>
+                      <h2 style={styles.sectionTitle}>
+                        <span style={styles.sectionIcon}>📊</span>
+                        النتيجة المتوقعة
+                      </h2>
+                      <div style={{...styles.totalBadge, background: visa.gradient}}>
+                        {formatDays(result.totalMin)} - {formatDays(result.totalMax)}
+                      </div>
+                    </div>
+
+                    <div style={styles.timeline}>
+                      <TimelineItem icon="📅" label="انتظار الموعد" value={`${result.appMin}-${result.appMax} يوم`} color="#3b82f6" />
+                      <TimelineItem icon="⚙️" label="معالجة الطلب" value={`${result.procMin}-${result.procMax} يوم`} color="#a855f7" />
+                      {result.blDelay > 0 && <TimelineItem icon="🏛️" label="موافقة الولاية" value={`~${result.blDelay} يوم`} color="#06b6d4" />}
+                      {result.docsDelay > 0 && <TimelineItem icon="⚠️" label="تأخير الوثائق" value={`+${result.docsDelay} يوم`} color="#f59e0b" warning />}
+                      <TimelineItem icon="🎯" label="المجموع الكلي" value={`${result.totalMin}-${result.totalMax} يوم`} color={visa.color} isTotal />
+                    </div>
+
+                    <div style={styles.feeCard}>
+                      <span>💰</span>
+                      <span>التكلفة:</span>
+                      <strong style={{marginRight: 'auto'}}>
+                        €{result.fee}{result.tlsFee > 0 ? ` + €${result.tlsFee} TLS` : ''} = €{result.fee + result.tlsFee}
+                      </strong>
+                    </div>
+                  </section>
+                )}
+
+                {/* Info Cards */}
+                <div style={styles.infoCardsGrid}>
+                  <a href="https://visas-de.tlscontact.com/visa/tn" target="_blank" style={styles.infoCard}>
+                    <div style={styles.infoCardIcon}>📍</div>
+                    <h4>TLScontact تونس</h4>
+                    <p>Les Berges du Lac 2</p>
+                    <span style={styles.infoCardLink}>حجز موعد ←</span>
+                  </a>
+                  <a href="https://tunis.diplo.de" target="_blank" style={styles.infoCard}>
+                    <div style={styles.infoCardIcon}>🏛️</div>
+                    <h4>السفارة الألمانية</h4>
+                    <p>تونس العاصمة</p>
+                    <span style={styles.infoCardLink}>الموقع الرسمي ←</span>
+                  </a>
+                  <a href="tel:+21621330148" style={styles.infoCard}>
+                    <div style={styles.infoCardIcon}>📞</div>
+                    <h4>استشارة مجانية</h4>
+                    <p>Consulting</p>
+                    <span style={styles.infoCardLink}>+216 21 330 148 ←</span>
+                  </a>
+                </div>
+              </main>
+
+              <footer style={styles.footer}>
+                <div style={styles.footerContent}>
+                  <p>✅ البيانات من المصادر الرسمية الألمانية • يناير 2025</p>
+                  <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem'}}>
+                    هذه الأداة للتقدير فقط - الأوقات الفعلية قد تختلف
+                  </p>
+                </div>
+                <div style={styles.footerBrand}>
+                  <span>🇹🇳 Consulting</span>
+                  <a href="tel:+21621330148" style={styles.footerPhone}>📞 21330148</a>
+                </div>
+              </footer>
+
+              {/* Modals */}
+              {showQuiz && <PointsQuiz onClose={() => setShowQuiz(false)} onComplete={(p) => { setPoints(p); setShowQuiz(false); setShowPointsResult(true); }} />}
+              {showPointsResult && points !== null && <ResultModal points={points} onClose={() => setShowPointsResult(false)} />}
+            </div>
+          );
+        }
+
+        // Timeline Item
+        function TimelineItem({ icon, label, value, color, isTotal, warning }) {
+          return (
+            <div style={{
+              ...styles.timelineItem,
+              ...(isTotal ? styles.timelineTotal : {}),
+              borderRight: `3px solid ${color}`
+            }}>
+              <div style={styles.timelineContent}>
+                <span style={{fontSize: '1.25rem'}}>{icon}</span>
+                <span style={{color: 'var(--text-secondary)'}}>{label}</span>
+                <span style={{
+                  marginRight: 'auto',
+                  fontWeight: isTotal ? 700 : 600,
+                  fontSize: isTotal ? '1.2rem' : '1rem',
+                  color: warning ? '#f59e0b' : isTotal ? color : 'var(--text-primary)'
+                }}>{value}</span>
+              </div>
+            </div>
+          );
+        }
+
+        // ============ STYLES ============
+        const styles = {
+          container: { minHeight: '100vh', display: 'flex', flexDirection: 'column' },
+          
+          header: {
+            background: 'linear-gradient(135deg, #dc2626 0%, #f59e0b 50%, #eab308 100%)',
+            padding: '1rem 1.25rem',
+            position: 'sticky',
+            top: 0,
+            zIndex: 100,
+            boxShadow: '0 4px 30px rgba(0,0,0,0.3)'
+          },
+          headerInner: {
+            maxWidth: '800px',
+            margin: '0 auto',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          },
+          logoArea: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+          logoIcon: {
+            width: '44px',
+            height: '44px',
+            borderRadius: '12px',
+            background: 'rgba(255,255,255,0.2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          },
+          logoTitle: { fontSize: '1.2rem', fontWeight: 700, margin: 0 },
+          logoSub: { fontSize: '0.8rem', margin: 0, opacity: 0.9 },
+          phoneBtn: {
+            display: 'flex',
+            alignItems: 'center',
+            background: 'rgba(0,0,0,0.2)',
+            padding: '0.5rem 1rem',
+            borderRadius: '25px',
+            color: '#fff',
+            textDecoration: 'none',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            backdropFilter: 'blur(10px)'
+          },
+
+          main: { flex: 1, maxWidth: '800px', margin: '0 auto', padding: '1.25rem', width: '100%' },
+
+          section: {
+            background: 'var(--bg-card)',
+            borderRadius: 'var(--radius)',
+            padding: '1.25rem',
+            marginBottom: '1.25rem',
+            border: '1px solid var(--border-color)'
+          },
+          sectionTitle: {
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            marginBottom: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          },
+          sectionIcon: { fontSize: '1.2rem' },
+
+          visaGrid: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))',
+            gap: '0.75rem'
+          },
+          visaCard: {
+            padding: '1rem 0.5rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '2px solid transparent',
+            cursor: 'pointer',
+            transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontFamily: 'inherit',
+            color: 'var(--text-primary)',
+            background: 'var(--bg-card)'
+          },
+          visaIconBg: {
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: '0.25s'
+          },
+          visaName: { fontWeight: 600, fontSize: '0.85rem', textAlign: 'center' },
+          visaNameEn: { fontSize: '0.7rem', color: 'var(--text-muted)' },
+
+          visaHeader: { display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem' },
+          visaIconWrap: {
+            width: '56px',
+            height: '56px',
+            borderRadius: '14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          },
+          visaTitle: { margin: 0, fontSize: '1.15rem', fontWeight: 700 },
+          visaDesc: { margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' },
+
+          statsGrid: { display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' },
+          statCard: {
+            background: 'var(--bg-elevated)',
+            padding: '0.75rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            flex: '1 1 auto',
+            minWidth: '120px'
+          },
+          statIcon: { fontSize: '1.25rem' },
+          statLabel: { fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' },
+          statValue: { fontWeight: 600, fontSize: '0.95rem' },
+
+          languageNote: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.75rem 1rem',
+            background: 'rgba(168, 85, 247, 0.1)',
+            border: '1px solid rgba(168, 85, 247, 0.2)',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.9rem',
+            marginBottom: '1rem'
+          },
+
+          chancekarteBox: { marginTop: '0.5rem' },
+          blockedCard: {
+            background: 'var(--bg-elevated)',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem'
+          },
+          blockedHeader: { display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' },
+          blockedStats: { display: 'flex', gap: '1.5rem' },
+          blockedStat: { display: 'flex', flexDirection: 'column' },
+          blockedLabel: { fontSize: '0.75rem', color: 'var(--text-muted)' },
+          blockedValue: { fontWeight: 700, color: '#f97316', fontSize: '1.1rem' },
+          quizBtn: {
+            width: '100%',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '2px dashed #f97316',
+            background: 'rgba(249, 115, 22, 0.08)',
+            color: '#f97316',
+            fontSize: '1rem',
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            transition: '0.2s'
+          },
+          pointsResult: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '2px solid',
+            marginTop: '1rem'
+          },
+          pointsCircle: {
+            width: '50px',
+            height: '50px',
+            borderRadius: '50%',
+            background: 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          },
+
+          portalCard: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: 'var(--bg-elevated)',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginTop: '1rem',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          },
+          portalInfo: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+          portalBtn: {
+            background: 'linear-gradient(135deg, var(--accent-blue), #2563eb)',
+            padding: '0.6rem 1.25rem',
+            borderRadius: '25px',
+            color: '#fff',
+            textDecoration: 'none',
+            fontSize: '0.9rem',
+            fontWeight: 600
+          },
+
+          docsToggle: {
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '0.875rem 1rem',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            marginTop: '1rem',
+            fontFamily: 'inherit',
+            fontSize: '0.95rem'
+          },
+          docsToggleLeft: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+          docsToggleRight: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+          docsProgressBar: {
+            width: '60px',
+            height: '6px',
+            background: 'var(--bg-primary)',
+            borderRadius: '3px',
+            overflow: 'hidden'
+          },
+          docsProgressFill: { height: '100%', borderRadius: '3px', transition: '0.3s' },
+          docsCountBadge: {
+            padding: '0.2rem 0.6rem',
+            borderRadius: '20px',
+            fontSize: '0.8rem',
+            fontWeight: 600
+          },
+          docsPanel: { marginTop: '1rem' },
+          docsWarning: {
+            background: 'rgba(245,158,11,0.1)',
+            border: '1px solid rgba(245,158,11,0.25)',
+            padding: '0.625rem 0.875rem',
+            borderRadius: 'var(--radius-xs)',
+            fontSize: '0.85rem',
+            color: '#f59e0b',
+            marginBottom: '1rem'
+          },
+          docsList: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '0.5rem'
+          },
+          docItem: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.625rem',
+            padding: '0.75rem',
+            borderRadius: 'var(--radius-xs)',
+            border: '1px solid',
+            cursor: 'pointer',
+            transition: '0.2s',
+            fontSize: '0.9rem'
+          },
+          checkbox: { width: '18px', height: '18px', accentColor: '#22c55e', cursor: 'pointer' },
+
+          optionsGrid: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '0.75rem'
+          },
+          optionCard: { background: 'var(--bg-elevated)', padding: '1rem', borderRadius: 'var(--radius-sm)' },
+          optionLabel: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            marginBottom: '0.5rem',
+            fontSize: '0.9rem',
+            fontWeight: 500
+          },
+          select: {
+            width: '100%',
+            padding: '0.625rem 0.875rem',
+            borderRadius: 'var(--radius-xs)',
+            border: '1px solid var(--border-color)',
+            background: 'var(--bg-card)',
+            color: 'var(--text-primary)',
+            fontFamily: 'inherit',
+            fontSize: '0.9rem'
+          },
+          checkLabel: { display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' },
+
+          calculateBtn: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.75rem',
+            width: '100%',
+            padding: '1rem 2rem',
+            borderRadius: 'var(--radius-sm)',
+            border: 'none',
+            background: 'linear-gradient(135deg, #dc2626, #f59e0b)',
+            color: '#fff',
+            fontWeight: 700,
+            fontSize: '1.1rem',
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            marginBottom: '1.25rem',
+            boxShadow: '0 4px 20px rgba(245,158,11,0.35)',
+            transition: '0.2s'
+          },
+
+          resultSection: { background: 'linear-gradient(180deg, rgba(245,158,11,0.08), transparent)' },
+          resultHeader: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            marginBottom: '1.25rem'
+          },
+          totalBadge: {
+            padding: '0.75rem 1.5rem',
+            borderRadius: '30px',
+            fontWeight: 700,
+            fontSize: '1.05rem',
+            color: '#fff'
+          },
+
+          timeline: { marginBottom: '1.25rem' },
+          timelineItem: {
+            padding: '0.75rem 1rem',
+            marginBottom: '0.5rem',
+            borderRadius: 'var(--radius-xs)',
+            background: 'var(--bg-elevated)'
+          },
+          timelineTotal: {
+            marginTop: '0.75rem',
+            background: 'rgba(255,255,255,0.05)'
+          },
+          timelineContent: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+
+          feeCard: {
+            background: 'rgba(34,197,94,0.1)',
+            border: '1px solid rgba(34,197,94,0.2)',
+            padding: '0.875rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          },
+
+          infoCardsGrid: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+            gap: '0.75rem',
+            marginBottom: '1.25rem'
+          },
+          infoCard: {
+            background: 'var(--bg-card)',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border-color)',
+            textDecoration: 'none',
+            color: 'var(--text-primary)',
+            transition: '0.2s',
+            display: 'block'
+          },
+          infoCardIcon: { fontSize: '1.5rem', marginBottom: '0.5rem' },
+          infoCardLink: { color: 'var(--accent-gold)', fontSize: '0.85rem', marginTop: '0.5rem', display: 'inline-block' },
+
+          footer: {
+            textAlign: 'center',
+            padding: '1.5rem 1.25rem',
+            borderTop: '1px solid var(--border-color)',
+            background: 'var(--bg-secondary)'
+          },
+          footerContent: { marginBottom: '0.75rem' },
+          footerBrand: {
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '1rem',
+            flexWrap: 'wrap'
+          },
+          footerPhone: { color: 'var(--accent-gold)', textDecoration: 'none', fontWeight: 600 },
+
+          // Modal
+          overlay: {
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.92)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem',
+            backdropFilter: 'blur(8px)'
+          },
+          modal: {
+            background: 'var(--bg-secondary)',
+            borderRadius: '20px',
+            padding: '1.5rem',
+            maxWidth: '400px',
+            width: '100%',
+            maxHeight: '90vh',
+            overflow: 'auto',
+            position: 'relative',
+            border: '1px solid var(--border-color)'
+          },
+          closeBtn: {
+            position: 'absolute',
+            top: '1rem',
+            left: '1rem',
+            background: 'var(--bg-elevated)',
+            border: 'none',
+            color: 'var(--text-primary)',
+            width: '36px',
+            height: '36px',
+            borderRadius: '50%',
+            cursor: 'pointer',
+            fontSize: '1rem'
+          },
+          quizHeader: { textAlign: 'center', marginBottom: '1.25rem' },
+          quizIconWrap: { fontSize: '2.5rem', marginBottom: '0.5rem' },
+          quizTitle: { fontSize: '1.15rem', fontWeight: 700, margin: '0.25rem 0' },
+          quizSubtitle: { fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 },
+          progressWrap: { display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' },
+          progressTrack: { flex: 1, height: '6px', background: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden' },
+          progressFill: { height: '100%', background: 'var(--accent-gold)', borderRadius: '3px', transition: '0.3s' },
+          progressText: { fontSize: '0.8rem', color: 'var(--text-muted)' },
+          questionBox: { textAlign: 'center' },
+          qIconWrap: { fontSize: '2.25rem', marginBottom: '0.5rem' },
+          qTitle: { fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.25rem' },
+          qSubtitle: { fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' },
+          optionsList: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
+          optionBtn: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '0.875rem 1rem',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            fontSize: '0.95rem',
+            transition: '0.2s'
+          },
+          pointsBadge: { padding: '0.3rem 0.7rem', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 600 },
+          backBtn: {
+            marginTop: '1rem',
+            padding: '0.6rem 1rem',
+            background: 'var(--bg-elevated)',
+            border: 'none',
+            borderRadius: 'var(--radius-xs)',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            fontFamily: 'inherit'
+          },
+          resultCircle: {
+            width: '120px',
+            height: '120px',
+            borderRadius: '50%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.25rem'
+          },
+          resultPoints: { fontSize: '3rem', fontWeight: 700, color: '#fff', lineHeight: 1 },
+          resultLabel: { fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)' },
+          tipsBox: {
+            background: 'var(--bg-elevated)',
+            padding: '1rem',
+            borderRadius: 'var(--radius-sm)',
+            textAlign: 'right',
+            marginBottom: '1rem'
+          },
+          tipsList: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
+          tipItem: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            padding: '0.5rem 0.75rem',
+            background: 'var(--bg-card)',
+            borderRadius: 'var(--radius-xs)',
+            fontSize: '0.9rem'
+          },
+          primaryBtn: {
+            display: 'block',
+            width: '100%',
+            padding: '0.875rem 1.5rem',
+            borderRadius: 'var(--radius-sm)',
+            border: 'none',
+            color: '#000',
+            fontWeight: 600,
+            fontSize: '1rem',
+            cursor: 'pointer',
+            fontFamily: 'inherit'
+          }
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
